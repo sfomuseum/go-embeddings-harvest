@@ -10,7 +10,7 @@ package database
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"iter"
 	"log/slog"
@@ -29,8 +29,11 @@ import (
 	"github.com/sfomuseum/go-embeddingsdb/options"
 )
 
+// DuckDBDatabaseScheme is the URI scheme used to register [DuckDBDatabase].
 const DuckDBDatabaseScheme string = "duckdb"
 
+// DuckDBDatabase is an implementation of the [Database] interface that stores embeddings in a DuckDB database
+// and queries them using the DuckDB VSS extension. It is only available when built with the `duckdb` build tag.
 type DuckDBDatabase struct {
 	Database
 	// The underlying SQLite database used to store and query embeddings.
@@ -55,7 +58,7 @@ func init() {
 	}
 }
 
-// Create a new [DuckDBDatabase] instance for managing embeddings using the DuckDB database and VSS extension derived from 'uri' which is expected to take the form of:
+// NewDuckDBDatabase returns a new [DuckDBDatabase] instance for managing embeddings using the DuckDB database and VSS extension derived from 'uri' which is expected to take the form of:
 //
 //	duckdb://{PATH}?{QUERY_PARAMETERS}
 //
@@ -162,7 +165,7 @@ func NewDuckDBDatabase(ctx context.Context, uri string) (Database, error) {
 	return db, nil
 }
 
-// Return the URI string used to instantiate the Database instance.
+// URI returns the URI string used to instantiate the database.
 func (db *DuckDBDatabase) URI() string {
 	return db.db_uri
 }
@@ -178,7 +181,8 @@ func (db *DuckDBDatabase) Export(ctx context.Context, uri string, opts ...option
 	return err
 }
 
-// Add adds a [embeddingsdb.Record] instance to the underlying database implementation. Returns true or false if the addition was batched.
+// AddRecord inserts or replaces a [embeddingsdb.Record] in the "embeddings" table. The number of embeddings must match the
+// dimensions of the database. Records are never batched so the returned boolean is always false.
 func (db *DuckDBDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Record, opts ...options.Option) (bool, error) {
 
 	provider := rec.Provider
@@ -219,17 +223,17 @@ func (db *DuckDBDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Recor
 	return false, nil
 }
 
-// The number of batched records currently waiting to be added.
+// BatchedRecordsCount always returns 0; the DuckDB database does not batch records.
 func (db *DuckDBDatabase) BatchedRecordsCount(ctx context.Context, opts ...options.Option) (int, error) {
 	return 0, nil
 }
 
-// Add adds a [embeddingsdb.Record] instance to the underlying database implementation. Returns true or false if the addition was batched.
+// AddBatchedRecord does nothing and returns nil; the DuckDB database does not batch records.
 func (db *DuckDBDatabase) AddBatchedRecord(ctx context.Context, opts ...options.Option) error {
 	return nil
 }
 
-// Return the EmbeddingsDB instance record matching 'provider', 'depiction_id' and 'model'.
+// GetRecord returns the [embeddingsdb.Record] matching the provider, depiction ID and model of 'req'. If there is no match an error is returned.
 func (db *DuckDBDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRecordRequest, opts ...options.Option) (*embeddingsdb.Record, error) {
 
 	q := "SELECT provider, depiction_id, subject_id, model, vec, created, attributes FROM embeddings WHERE provider = ? AND depiction_id = ? AND model = ?"
@@ -238,7 +242,7 @@ func (db *DuckDBDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRe
 	return InflateDuckDBRecord(ctx, row)
 }
 
-// Remove a record from an EmbeddingsDB instance.
+// RemoveRecord deletes the record matching the provider, depiction ID and model of 'req'.
 func (db *DuckDBDatabase) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveRecordRequest, opts ...options.Option) error {
 
 	q := "DELETE FROM embeddings WHERE provider = ? AND depiction_id = ? AND model = ?"
@@ -247,7 +251,8 @@ func (db *DuckDBDatabase) RemoveRecord(ctx context.Context, req *embeddingsdb.Re
 	return err
 }
 
-// Find similar records for a given model and record instance.
+// SimilarRecords finds records whose embeddings are similar to 'req.Embeddings' using the DuckDB VSS extension.
+// The maximum distance, maximum results and similar provider may be set using 'opts'; otherwise the database defaults are used.
 func (db *DuckDBDatabase) SimilarRecords(ctx context.Context, req *embeddingsdb.SimilarRecordsRequest, opts ...options.Option) ([]*embeddingsdb.SimilarRecord, error) {
 
 	results := make([]*embeddingsdb.SimilarRecord, 0)
@@ -356,7 +361,7 @@ func (db *DuckDBDatabase) SimilarRecords(ctx context.Context, req *embeddingsdb.
 	return results, nil
 }
 
-// Return the Unix timestamp of the last update to the Database instance.
+// LastUpdate returns the most recent last modified Unix timestamp in the "embeddings" table.
 func (db *DuckDBDatabase) LastUpdate(ctx context.Context, opts ...options.Option) (int64, error) {
 
 	q := "SELECT lastmodified FROM embeddings ORDER BY lastmodified DESC LIMIT 1"
@@ -496,7 +501,8 @@ func (db *DuckDBDatabase) CountRecords(ctx context.Context, opts ...options.Opti
 	return count, err
 }
 
-// Return the unique list of models, for zero (all) or more providers, across all the embeddings.
+// Models returns the unique list of models, optionally limited to the providers set in 'opts'.
+// Models returns the unique list of models, optionally limited to the providers set in 'opts'.
 func (db *DuckDBDatabase) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	logger := slog.Default()
@@ -560,7 +566,7 @@ func (db *DuckDBDatabase) Models(ctx context.Context, opts ...options.Option) ([
 	return models, nil
 }
 
-// Return the unique list of providers across all the embeddings.
+// Providers returns the unique list of providers across all records.
 func (db *DuckDBDatabase) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	q := "SELECT DISTINCT(provider) AS provider FROM embeddings WHERE provider != '' ORDER BY provider ASC"
@@ -602,21 +608,23 @@ func (db *DuckDBDatabase) Providers(ctx context.Context, opts ...options.Option)
 	return providers, nil
 }
 
-// Return the list of dimensions supported by this Database  implementation.
+// Dimensions returns the list containing the configured number of dimensions for the database.
 func (db *DuckDBDatabase) Dimensions(ctx context.Context, opts ...options.Option) ([]int, error) {
 	return []int{db.dimensions}, nil
 }
 
-// Return the pagination type used by the database.
+// PaginationType returns [CountablePaginationType].
 func (db *DuckDBDatabase) PaginationType(ctx context.Context, opts ...options.Option) (PaginationType, error) {
 	return CountablePaginationType, nil
 }
 
-// Close performs and terminating functions required by the database.
+// Close closes the underlying DuckDB database connection.
 func (db *DuckDBDatabase) Close(ctx context.Context) error {
 	return db.vec_db.Close()
 }
 
+// InflateDuckDBRecord scans a row from a query selecting provider, depiction_id, subject_id, model, vec, created and attributes
+// (in that order) and returns it as a [embeddingsdb.Record]. 'rows' must be a [*sql.Row] or [*sql.Rows].
 func InflateDuckDBRecord(ctx context.Context, rows any) (*embeddingsdb.Record, error) {
 
 	var provider string
@@ -677,11 +685,16 @@ func InflateDuckDBRecord(ctx context.Context, rows any) (*embeddingsdb.Record, e
 	return r, nil
 }
 
+// SetupDuckDBDatabaseOptions defines options for [SetupDuckDBDatabase].
 type SetupDuckDBDatabaseOptions struct {
-	Dimensions   int
+	// Dimensions is the number of dimensions for the "vec" column of a newly created "embeddings" table.
+	Dimensions int
+	// DatabasePath is an optional path to a directory exported with [DuckDBDatabase.Export]. If it contains embeddings.csv, load.sql and schema.sql the database is imported from it.
 	DatabasePath string
 }
 
+// SetupDuckDBDatabase prepares 'db' for use by [DuckDBDatabase]. It installs and loads the VSS extension (unless already loaded)
+// and then either imports the database from 'opts.DatabasePath' or creates the "embeddings" table, its indexes and an HNSW index.
 func SetupDuckDBDatabase(ctx context.Context, db *sql.DB, opts *SetupDuckDBDatabaseOptions) error {
 
 	t1 := time.Now()

@@ -10,6 +10,8 @@ import (
 
 // To do: Add filtering mechanism
 
+// Merge reads all the [embeddingsdb.Record] records from the Parquet files identified by 'uris' and writes them to 'wr' in batches of 500.
+// It returns the number of records read and flushes 'wr' when finished but does not close it. Iteration stops at the first error.
 func Merge(ctx context.Context, wr *ParquetWriter, uris ...string) (int64, error) {
 
 	defer wr.Flush()

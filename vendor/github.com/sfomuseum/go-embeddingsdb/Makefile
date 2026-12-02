@@ -21,10 +21,23 @@ build:
 	go build -tags duckdb ./...
 
 test:
-	go test -tags duckdb -ldflags="$(LDFLAGS) -r /usr/local/lib" -v ./...
+	go test -tags duckdb -ldflags="$(LDFLAGS)" -v -race ./...
+
+# Run every fuzz test for FUZZTIME each, for example: make fuzz FUZZTIME=2m
+# The go tool only allows a single fuzz target (and package) per invocation.
+
+FUZZTIME=30s
+FUZZ_TARGETS=./database:FuzzParseCursorState ./database:FuzzCursorStateRoundTrip ./oembeddings:FuzzValidate ./oembeddings:FuzzFromAttributes
+
+fuzz:
+	@for t in $(FUZZ_TARGETS); do \
+		pkg=$${t%%:*}; name=$${t##*:}; \
+		echo "==> $$pkg $$name"; \
+		go test -run '^$$' -fuzz "^$$name$$" -fuzztime $(FUZZTIME) $$pkg || exit 1; \
+	done
 
 fix:
-	go fix -tags duckdb -ldflags="$(LDFLAGS) -r /usr/local/lib" ./...
+	go fix -tags duckdb -ldflags="$(LDFLAGS)" ./...
 
 cli:
 	@make cli-server
@@ -51,9 +64,6 @@ cli-parquet:
 
 cli-inspector:
 	go build -tags=$(TAGS) -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/embeddingsdb-inspector cmd/inspector/main.go
-
-bleve:
-	@make cli TAGS=sqlite,vectors,bleve LDFLAGS='-s -w -r /usr/local/lib'
 
 wasmjs:
 	GOOS=js GOARCH=wasm \
@@ -91,7 +101,7 @@ debug-multi:
 		-verbose
 
 server-bundle:
-	CGO_ENABLED=1 CPPFLAGS="-DDUCKDB_STATIC_BUILD" CGO_LDFLAGS="-L./work -lduckdb_bundle -lc++" go build -tags=duckdb,duckdb_use_static_lib -mod $(GOMOD) -ldflags="$(LDFLAGS) -r /usr/local/lib" -o bin/embeddingsdb-server cmd/server/main.go
+	CGO_ENABLED=1 CPPFLAGS="-DDUCKDB_STATIC_BUILD" CGO_LDFLAGS="-L./work -lduckdb_bundle -lc++" go build -tags=duckdb,duckdb_use_static_lib -mod $(GOMOD) -ldflags="$(LDFLAGS)" -o bin/embeddingsdb-server cmd/server/main.go
 
 # https://developers.google.com/protocol-buffers/docs/reference/go-generated
 # go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
@@ -99,3 +109,5 @@ server-bundle:
 proto:
 	protoc --go_out=. --go_opt=paths=source_relative --go_opt=paths=source_relative --go-grpc_out=. --go-grpc_opt=paths=source_relative grpc/org_sfomuseum_embeddingsdb_service.proto
 
+bump-http:
+	find . -name '*.go' | xargs perl -i -p -e 's/github.com\/aaronland\/go-http\/$(OLD)/github.com\/aaronland\/go-http\/$(NEW)/g'

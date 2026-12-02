@@ -1,15 +1,14 @@
+// Package database defines the Database interface for storing and querying vector embeddings of
+// [embeddingsdb.Record] records, a registry for database implementations and the implementations themselves
+// (in-memory, SQLite, DuckDB, S3 Vectors, null and multi-database).
 package database
 
 import (
 	"context"
-	"fmt"
 	"iter"
-	"net/url"
-	"sort"
-	"strings"
 
 	"github.com/aaronland/go-pagination"
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 	"github.com/sfomuseum/go-embeddingsdb"
 	"github.com/sfomuseum/go-embeddingsdb/options"
 )
@@ -52,82 +51,33 @@ type Database interface {
 	Close(context.Context) error
 }
 
-// DatabaseInitializationFunc is a function defined by individual database package and used to create
-// an instance of that database
-type DatabaseInitializationFunc func(ctx context.Context, uri string) (Database, error)
+// registry maps URI schemes to Database initialization functions.
+var registry = roster.NewRegistry[Database]()
 
-var database_roster roster.Roster
+// DatabaseInitializationFunc is a function used to create a Database from a URI.
+type DatabaseInitializationFunc = roster.Factory[Database]
 
-// RegisterDatabase registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
-// used to create new `Database` instances by the `NewDatabase` method.
-func RegisterDatabase(ctx context.Context, scheme string, init_func DatabaseInitializationFunc) error {
+// MustRegisterDatabase is like RegisterDatabase but panics if registration fails.
+func MustRegisterDatabase(ctx context.Context, scheme string, fn DatabaseInitializationFunc) {
 
-	err := ensureDatabaseRoster()
+	err := RegisterDatabase(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return database_roster.Register(ctx, scheme, init_func)
 }
 
-func ensureDatabaseRoster() error {
-
-	if database_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		database_roster = r
-	}
-
-	return nil
+// RegisterDatabase registers 'fn' as the function used to create Database instances for 'scheme'.
+func RegisterDatabase(ctx context.Context, scheme string, fn DatabaseInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
-// NewDatabase returns a new `Database` instance configured by 'uri'. The value of 'uri' is parsed
-// as a `url.URL` and its scheme is used as the key for a corresponding `DatabaseInitializationFunc`
-// function used to instantiate the new `Database`. It is assumed that the scheme (and initialization
-// function) have been registered by the `RegisterDatabase` method.
+// NewDatabase returns a new Database for 'uri', using the initialization function registered for its scheme.
 func NewDatabase(ctx context.Context, uri string) (Database, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := database_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(DatabaseInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
-// Schemes returns the list of schemes that have been registered.
-func DatabaseSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureDatabaseRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range database_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+// Schemes returns the list of registered database schemes.
+func Schemes() []string {
+	return registry.Schemes(context.Background())
 }

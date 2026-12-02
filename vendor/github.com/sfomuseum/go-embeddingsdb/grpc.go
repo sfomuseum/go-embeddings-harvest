@@ -4,6 +4,7 @@ import (
 	embeddingsdb_grpc "github.com/sfomuseum/go-embeddingsdb/grpc"
 )
 
+// EmbeddingsDBRecordToGrpcEmbeddingsDBRecord converts 'record' in to a gRPC EmbeddingsDBRecord.
 func EmbeddingsDBRecordToGrpcEmbeddingsDBRecord(record *Record) *embeddingsdb_grpc.EmbeddingsDBRecord {
 
 	grpc_rec := &embeddingsdb_grpc.EmbeddingsDBRecord{
@@ -19,6 +20,7 @@ func EmbeddingsDBRecordToGrpcEmbeddingsDBRecord(record *Record) *embeddingsdb_gr
 	return grpc_rec
 }
 
+// GrpcEmbeddingsRecordToEmbeddingsDBRecord converts 'grpc_record' in to a [Record].
 func GrpcEmbeddingsRecordToEmbeddingsDBRecord(grpc_record *embeddingsdb_grpc.EmbeddingsDBRecord) *Record {
 
 	record := &Record{
@@ -34,6 +36,7 @@ func GrpcEmbeddingsRecordToEmbeddingsDBRecord(grpc_record *embeddingsdb_grpc.Emb
 	return record
 }
 
+// GrpcSimilarRecordsResultsToEmbeddingDBSimilarRecords converts gRPC SimilarRecord instances in to [SimilarRecord] instances.
 func GrpcSimilarRecordsResultsToEmbeddingDBSimilarRecords(records []*embeddingsdb_grpc.SimilarRecord) []*SimilarRecord {
 
 	count := len(records)
@@ -55,6 +58,7 @@ func GrpcSimilarRecordsResultsToEmbeddingDBSimilarRecords(records []*embeddingsd
 	return results
 }
 
+// EmbeddingsDBSimilarRecordsToGrpcSimilarRecords converts [SimilarRecord] instances in to gRPC SimilarRecord instances.
 func EmbeddingsDBSimilarRecordsToGrpcSimilarRecords(results []*SimilarRecord) []*embeddingsdb_grpc.SimilarRecord {
 
 	count := len(results)

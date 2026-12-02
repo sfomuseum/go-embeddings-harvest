@@ -5,7 +5,6 @@ There are currently (6) supported database implemetations:
 * [Memory](#memory) - manages vector embeddings in memory using a brute-force (exact) Euclidean distance search. Nothing is persisted.
 * [DuckDB](#duckdb) - manages vector embeddings using the [DuckDB](https://duckdb.org/) database and the [VSS](https://duckdb.org/docs/stable/core_extensions/vss) extension.
 * [SQLite](#sqlite) - manages vector embeddings using the [SQLite](https://www.sqlite.org/) database and the the [sqlite-vec](https://pkg.go.dev/modernc.org/sqlite/vec) extension.
-* [Bleve](#bleve) - manages vector embeddings using the [Bleve](https://github.com/blevesearch/bleve) database and the [faiss](https://github.com/blevesearch/faiss) library.
 * [S3Vectors](#s3vectors) - manages vector embeddings using the Amazon Web Services [S3Vectors](https://aws.amazon.com/s3/features/vectors/) service.
 * [Multi(ple)](#multi] - manage vector embeddings of different dimensionalities in multiple databases.
 
@@ -14,8 +13,6 @@ Here's the "tl;dr":
 The SQLite implementation while has slower query times than DuckDB but stores (and reads) all its data from disk so it is fast to start. It is enabled by default.
 
 The DuckDB implementation is generally faster than the SQLite but requires that all your data be stored in memory. That data is periodically exported to disk in order that it may be re-imported without indexing all the data from scratch but it takes a noticeable amount of time to import that data at start up time. It is enabled with the `duckdb` build tag.
-
-The Bleve implementation is also fast, has a fast start-up time, doesn't require loading all the data in to memory, doesn't use an unmanageable amount of disk space but remains a non-trivial chore to set up because of the dependency on `libfaiss` (see details in [database/README.md](database/README.md#bleve)) which is "finnicky" at best. It's also unclear to me whether it is possible to create a single, bundled executable of the Bleve implementation because of the `libfaiss` depedency. It is enabled with the `bleve` and `vector` build tags.
 
 The S3Vectors implementation is fast and demonstrates good query times. It is, however, dependent on a commercial service (Amazon Web Services (AWS)) where everything (from storage to queries) is [metered](https://aws.amazon.com/s3/pricing/?nc=sn&loc=4). Depending on how your database access is configured this could lead to very large bills at the end of the month. If you have already made your peace with AWS then it can be a quick and easy way to get started with vector embeddings. It is enabled by default.
 
@@ -160,85 +157,6 @@ For example:
 
 ```
 sqlite://?dsn=file:/usr/local/data/embeddings.db
-```
-
-### bleve://
-
-Manage embeddings use the [Bleve](https://blevesearch.com/) document store. **Support for Bleve should be considered experimental at best.** As of this writing, I can't get it to build pending changes to `libfaiss`, the `libfaiss` bindings, Bleve's fork of `libfaiss` or all (or some) of the above. It has started to feel like a "whack-a-mole" exercise and it's not clear that it worth the effort.
-
-```
-bleve://{PATH}?{QUERY_PARAMETERS}
-```
-
-If `{PATH}` is omitted then an in-memory database will be created.
-
-Valid parameters are:
-
-| Key | Value | Required | Notes |
-| --- | --- | --- | --- |
-| dimensions | int | no | The number of dimensions for the embeddings being stored. Default is 512. |
-| similarity-metric | string | no | The similarity metric used when comparing embeddings. Consult https://github.com/blevesearch/bleve/blob/master/docs/vectors.md for details. Note: This can not be changed after a Bleve index is created. Default is "l2_norm". |
-| optimize-for | string | no | The vector index optimization strategy to use. Consult https://github.com/blevesearch/bleve/blob/master/docs/vectors.md for details. Default is "latency". |  
-| max-distance | float | no | Update the default maximum distance when querying for similar embeddings. Default is 5.0. |
-| max-results | int | no | Update the default number of records to return when querying	for similar embeddings.	Default	is 10. |
-
-For example:
-
-```
-bleve:///usr/local/data/bleve-embeddings
-```
-
-#### Building (DuckDB)
-
-Under the hood the Bleve implementation stores the static vector embeddings data in a separate DuckDB database. This is because the vector embeddings stored in Bleve itself are not returned as part of normal search queries and storing those data internally (to Bleve, outside of the search index) consumes an obscene amount of disk space. DuckDB simply uses less disk space.
-
-What this means, practically, when building a Bleve-backed implementation of the tools in this package is you will need to do the `go mod tidy && go mod vendor` dance, described below, to pull in the DuckDB `.a` files. Everything else should be handled internally and not your concern.
-
-#### Building (libfaiss)
-
-This is a bit of a chore on a Mac. If you have already installed `libfaiss` from Homebrew (or whatever) you need to remove it and install the Bleve-specific fork:
-
-```
-$> git clone ssh://git@github.com/blevesearch/faiss.git
-$> cd faiss
-```
-
-Note: The `blevesearch/faiss` checkpoint is relevant and specific to the version of `blevesearch/bleve` being used. For details consult: https://github.com/blevesearch/bleve/blob/master/docs/vectors.md#pre-requisites
-
-Now issue the following commands:
-
-```
-$> export LDFLAGS="-L/opt/homebrew/opt/llvm/lib" \
-$> export CPPFLAGS="-I/opt/homebrew/opt/llvm/include" \
-$> export CXX=/opt/homebrew/opt/llvm/bin/clang++ \
-$> export CC=/opt/homebrew/opt/llvm/bin/clang \
-
-$> cmake -B build \
-  -DFAISS_ENABLE_GPU=OFF \
-  -DFAISS_ENABLE_C_API=ON \
-  -DBUILD_SHARED_LIBS=ON \
-  -DFAISS_ENABLE_PYTHON=OFF .
-
-$> make -C build
-$> sudo make -C build install
-$> sudo cp build/c_api/libfaiss_c.dylib /usr/local/lib
-```
-
-_Note that I had to use a completely different set of instructions to get `libfaiss` to compile on an Intel Mac. I don't know. For build instructions for Linux and Windows please consult the [Bleve documentation](https://github.com/blevesearch/bleve/blob/master/docs/vectors.md#setup-instructions)._
-
-As of the "v2.6.0" release of `blevesearch/bleve` everything _should_ work. Per the documentation you can [sanity check](https://github.com/blevesearch/bleve/blob/master/docs/vectors.md#sanity-check) things as follows:
-
-```
-$> cd /usr/local/src/bleve
-$> go test -ldflags "-r /usr/local/lib" ./... -tags=vectors
-```
-
-Assuming that all the tests pass you can build the tools in _this_ package. Remember that you also need to include the `-tags vectors` and `-ldflags -r /usr/local/lib` when you build things. For example:
-
-```
-$> make cli TAGS=bleve,vectors LDFLAGS='-s -w -r /usr/local/lib'
-go build -tags=bleve,vectors -mod readonly -ldflags="-s -w -r /usr/local/lib" -o bin/embeddingsdb-client cmd/client/main.go
-...and so on
 ```
 
 #### Other "known knowns"

@@ -14,7 +14,7 @@ import (
 	"github.com/sfomuseum/go-embeddingsdb/options"
 )
 
-// ListRecordOptions defines configuration options for calling the `ListRecords` method.
+// ListRecordsOptions defines configuration options for calling the `ListRecords` method.
 type ListRecordsOptions struct {
 	// The number of records to return in each set of paginated results.
 	PerPage int64

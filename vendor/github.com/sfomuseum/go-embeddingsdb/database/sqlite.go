@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"iter"
 	"log/slog"
@@ -193,11 +193,14 @@ func NewSQLiteDatabase(ctx context.Context, uri string) (Database, error) {
 	return db, nil
 }
 
+// Export does nothing and returns nil.
 func (db *SQLiteDatabase) Export(ctx context.Context, uri string, opts ...options.Option) error {
 	return nil
 }
 
-// Add adds a [embeddingsdb.Record] instance to the SQLite database.
+// AddRecord adds or updates a [embeddingsdb.Record] in the SQLite database within a single transaction. If a record with the same
+// provider, depiction ID and model exists its attributes and last modified time are updated; its embeddings are always replaced.
+// Embeddings are stored according to the configured compression. Records are never batched so the returned boolean is always false.
 func (db *SQLiteDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Record, opts ...options.Option) (bool, error) {
 
 	key := rec.Key()
@@ -307,15 +310,17 @@ func (db *SQLiteDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Recor
 	return false, nil
 }
 
+// BatchedRecordsCount always returns 0; the SQLite database does not batch records.
 func (db *SQLiteDatabase) BatchedRecordsCount(ctx context.Context, opts ...options.Option) (int, error) {
 	return 0, nil
 }
 
+// AddBatchedRecord does nothing and returns nil; the SQLite database does not batch records.
 func (db *SQLiteDatabase) AddBatchedRecord(ctx context.Context, opts ...options.Option) error {
 	return nil
 }
 
-// Return the [embeddingsdb.Record] record matching 'provider', 'depiction_id' and 'model'.
+// GetRecord returns the [embeddingsdb.Record] matching the provider, depiction ID and model of 'req'. If there is no match an error is returned.
 func (db *SQLiteDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRecordRequest, opts ...options.Option) (*embeddingsdb.Record, error) {
 
 	q := fmt.Sprintf("SELECT id FROM %s WHERE provider= ? AND depiction_id = ? AND model = ?", db.records_table.Name())
@@ -336,11 +341,14 @@ func (db *SQLiteDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRe
 	return db.inflateRecord(ctx, row)
 }
 
+// RemoveRecord is not implemented and always returns an error.
 func (db *SQLiteDatabase) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveRecordRequest, opts ...options.Option) error {
 	return fmt.Errorf("Not implemented")
 }
 
-// Find similar records for a given model and record instance.
+// SimilarRecords finds records whose embeddings are similar to 'req.Embeddings' using a sqlite-vec nearest neighbour query.
+// Records with a depiction ID in 'req.Exclude' are omitted, as are those with a distance of 0 or greater than the maximum distance.
+// The maximum distance, maximum results and similar provider may be set using 'opts'; otherwise the database defaults are used.
 func (db *SQLiteDatabase) SimilarRecords(ctx context.Context, req *embeddingsdb.SimilarRecordsRequest, opts ...options.Option) ([]*embeddingsdb.SimilarRecord, error) {
 
 	max_distance := options.GetMaxDistanceFromOptions(ctx, opts...)
@@ -480,7 +488,7 @@ func (db *SQLiteDatabase) SimilarRecords(ctx context.Context, req *embeddingsdb.
 	return results, nil
 }
 
-// Return the Unix timestamp of the last update to the SQLite database.
+// LastUpdate returns the most recent last modified Unix timestamp in the records table.
 func (db *SQLiteDatabase) LastUpdate(ctx context.Context, opts ...options.Option) (int64, error) {
 
 	q := fmt.Sprintf("SELECT lastmodified FROM %s ORDER BY lastmodified DESC LIMIT 1", db.records_table.Name())
@@ -493,11 +501,13 @@ func (db *SQLiteDatabase) LastUpdate(ctx context.Context, opts ...options.Option
 	return lastmod, err
 }
 
-// Return the URI string used to instantiate the SQLite database.
+// URI returns the URI string used to instantiate the database.
 func (db *SQLiteDatabase) URI() string {
 	return db.db_uri
 }
 
+// ListRecords returns a paginated (countable) list of records ordered by subject ID, depiction ID and model.
+// Records may be filtered using [options.FilterOption] options, whose keys are used as column names in the query.
 func (db *SQLiteDatabase) ListRecords(ctx context.Context, pg_opts pagination.Options, opts ...options.Option) ([]*embeddingsdb.Record, pagination.Results, error) {
 
 	q := fmt.Sprintf("SELECT v.embedding, r.provider, r.depiction_id, r.subject_id, r.model, r.created, r. attributes FROM %s r, %s v WHERE r.id=v.rowid", db.records_table.Name(), db.vec_table.Name())
@@ -571,6 +581,7 @@ func (db *SQLiteDatabase) CountRecords(ctx context.Context, opts ...options.Opti
 	return count, err
 }
 
+// IterateRecords returns an iterator over all the records in the database ordered by creation time. Errors are yielded alongside nil records.
 func (db *SQLiteDatabase) IterateRecords(ctx context.Context, opts ...options.Option) iter.Seq2[*embeddingsdb.Record, error] {
 
 	return func(yield func(*embeddingsdb.Record, error) bool) {
@@ -618,7 +629,7 @@ func (db *SQLiteDatabase) IterateRecords(ctx context.Context, opts ...options.Op
 	}
 }
 
-// Return the unique list of models, for zero (all) or more providers, across all the embeddings.
+// Models returns the sorted, unique list of models across all records. Provider options are not currently applied.
 func (db *SQLiteDatabase) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	models := make([]string, 0)
@@ -663,7 +674,7 @@ func (db *SQLiteDatabase) Models(ctx context.Context, opts ...options.Option) ([
 	return models, nil
 }
 
-// Return the unique list of providers across all the embeddings.
+// Providers returns the sorted, unique list of providers across all records.
 func (db *SQLiteDatabase) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	providers := make([]string, 0)
@@ -705,16 +716,17 @@ func (db *SQLiteDatabase) Providers(ctx context.Context, opts ...options.Option)
 	return providers, nil
 }
 
+// Dimensions returns the list containing the configured number of dimensions for the database.
 func (db *SQLiteDatabase) Dimensions(ctx context.Context, opts ...options.Option) ([]int, error) {
 	return []int{db.dimensions}, nil
 }
 
-// Return the pagination type used by the database.
+// PaginationType returns [CountablePaginationType].
 func (db *SQLiteDatabase) PaginationType(ctx context.Context, opts ...options.Option) (PaginationType, error) {
 	return CountablePaginationType, nil
 }
 
-// Close performs and terminating functions required by the SQLite database.
+// Close closes the underlying SQLite database connection.
 func (db *SQLiteDatabase) Close(ctx context.Context) error {
 	return db.vec_db.Close()
 }

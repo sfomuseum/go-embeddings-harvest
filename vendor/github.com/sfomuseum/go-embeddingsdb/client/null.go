@@ -21,7 +21,7 @@ func init() {
 }
 
 // NewNullClient will return a new [NullClient] instance implementing the [Client] interface
-// derived from 'uri' which is expected to take the port of:
+// derived from 'uri' which is expected to take the form of:
 //
 //	null://
 func NewNullClient(ctx context.Context, uri string) (Client, error) {
@@ -30,13 +30,13 @@ func NewNullClient(ctx context.Context, uri string) (Client, error) {
 	return e, nil
 }
 
-// AddRecord return nil (and does not add any records).
+// AddRecord returns nil (and does not add any records).
 func (e *NullClient) AddRecord(ctx context.Context, record *embeddingsdb.Record) error {
 
 	return nil
 }
 
-// GetRecord return nil (and `database.RecordNotFound`).
+// GetRecord returns a nil record and [database.RecordNotFound].
 func (e *NullClient) GetRecord(ctx context.Context, req *embeddingsdb.GetRecordRequest, opts ...options.Option) (*embeddingsdb.Record, error) {
 
 	return nil, database.RecordNotFound
@@ -48,6 +48,7 @@ func (e *NullClient) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveR
 	return nil
 }
 
+// ListRecords returns an empty list of records with countable pagination results for a total count of 0.
 func (e *NullClient) ListRecords(ctx context.Context, pg_opts pagination.Options, opts ...options.Option) ([]*embeddingsdb.Record, pagination.Results, error) {
 
 	records := make([]*embeddingsdb.Record, 0)
@@ -73,21 +74,25 @@ func (e *NullClient) SimilarRecordsById(ctx context.Context, req *embeddingsdb.S
 	return make([]*embeddingsdb.SimilarRecord, 0), nil
 }
 
+// Models returns an empty list.
 func (e *NullClient) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	return make([]string, 0), nil
 }
 
+// Providers returns an empty list.
 func (e *NullClient) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	return make([]string, 0), nil
 }
 
+// PaginationType returns [database.NullPaginationType].
 func (cl *NullClient) PaginationType(ctx context.Context, opts ...options.Option) (database.PaginationType, error) {
 
 	return database.NullPaginationType, nil
 }
 
+// Close does nothing and returns nil.
 func (cl *NullClient) Close(ctx context.Context) error {
 	return nil
 }

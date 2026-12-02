@@ -6,6 +6,10 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
 
+// DynamoDBTables returns the DynamoDB CreateTableInput definitions for the tables used by the S3 Vectors database, keyed by
+// "s3vectors" (a table named 'table_name' holding records with by_provider_model and by_model_provider indexes) and
+// "s3vectors_metadata" (a table named 'metadata_table_name' holding provider/model relationships with an inverted GSI1 index).
+// Both tables use on-demand billing.
 func DynamoDBTables(table_name string, metadata_table_name string) map[string]*dynamodb.CreateTableInput {
 
 	tables := map[string]*dynamodb.CreateTableInput{

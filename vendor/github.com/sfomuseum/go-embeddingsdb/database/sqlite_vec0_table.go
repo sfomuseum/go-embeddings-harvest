@@ -15,6 +15,7 @@ import (
 	sfom_sqlite "github.com/sfomuseum/go-database/sql/sqlite"
 )
 
+// SQLiteVec0Table is a [sfom_sql.Table] for the "vec" virtual table, which stores embeddings using the sqlite-vec extension.
 type SQLiteVec0Table struct {
 	sfom_sql.Table
 	dimensions   int
@@ -24,11 +25,17 @@ type SQLiteVec0Table struct {
 	compression  string
 }
 
+// SQLiteVec0TableSchemaVars defines the variables passed to the vec0 table schema templates.
 type SQLiteVec0TableSchemaVars struct {
+	// Dimensions is the number of dimensions of the embeddings stored in the vec0 table.
 	Dimensions int
-	TableName  string
+	// TableName is the name of the vec0 virtual table to create.
+	TableName string
 }
 
+// NewSQLiteVec0Table returns a new [SQLiteVec0Table] named "vec" configured by 'uri'. Supported query parameters are
+// `dimensions` (default 512), `max-distance` (default 1.0), `max-results` (default 10) and `compression`
+// (one of the sfomuseum/go-database/sql/sqlite vector compression values; default is the default compression).
 func NewSQLiteVec0Table(ctx context.Context, uri string) (sfom_sql.Table, error) {
 
 	u, err := url.Parse(uri)
@@ -100,10 +107,13 @@ func NewSQLiteVec0Table(ctx context.Context, uri string) (sfom_sql.Table, error)
 	return t, nil
 }
 
+// Name returns the name of the table.
 func (t *SQLiteVec0Table) Name() string {
 	return t.name
 }
 
+// Schema returns the CREATE statement for the table, rendered from the embedded schema template that matches the
+// configured compression. Unsupported compression values return an error.
 func (t *SQLiteVec0Table) Schema(*sql.DB) (string, error) {
 
 	tp, err := template.ParseFS(sqlite_schema_fs, "sqlite_*_schema.txt")
@@ -145,10 +155,12 @@ func (t *SQLiteVec0Table) Schema(*sql.DB) (string, error) {
 	return buf.String(), nil
 }
 
+// InitializeTable does nothing and returns nil.
 func (t *SQLiteVec0Table) InitializeTable(context.Context, *sql.DB) error {
 	return nil
 }
 
+// IndexRecord is not implemented and always returns an error.
 func (t *SQLiteVec0Table) IndexRecord(context.Context, *sql.DB, *sql.Tx, any) error {
 	return fmt.Errorf("Not implemented")
 }

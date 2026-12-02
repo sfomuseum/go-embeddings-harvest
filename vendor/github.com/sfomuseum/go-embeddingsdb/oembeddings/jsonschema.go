@@ -2,7 +2,7 @@ package oembeddings
 
 import (
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"sync"
@@ -10,6 +10,8 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 )
 
+// OEmbeddingsJSONSchema is the embedded OEmbeddings JSON Schema document.
+//
 //go:embed oembeddings.json
 var OEmbeddingsJSONSchema []byte
 
@@ -32,7 +34,7 @@ var loadSchema = sync.OnceValues(func() (*jsonschema.Resolved, error) {
 	return resolved, nil
 })
 
-// Validate returns a boolean value indicating whether or not the body of 'oe' is a valid OEmbeddings document, conforming to the OEmbeddings JSON schema.
+// ValidateWithOEmbeddings returns a boolean value indicating whether or not the body of 'oe' is a valid OEmbeddings document, conforming to the OEmbeddings JSON schema.
 func ValidateWithOEmbeddings(oe *OEmbeddings) (bool, error) {
 
 	body, err := json.Marshal(oe)
@@ -44,7 +46,7 @@ func ValidateWithOEmbeddings(oe *OEmbeddings) (bool, error) {
 	return Validate(body)
 }
 
-// Validate returns a boolean value indicating whether or not a JSON-encoded version of 'attrs' is a valid OEmbeddings document, conforming to the OEmbeddings JSON schema.
+// ValidateWithAttributes returns a boolean value indicating whether or not a JSON-encoded version of 'attrs' is a valid OEmbeddings document, conforming to the OEmbeddings JSON schema.
 func ValidateWithAttributes(attrs map[string]string) (bool, error) {
 
 	enc, err := json.Marshal(attrs)
@@ -56,7 +58,7 @@ func ValidateWithAttributes(attrs map[string]string) (bool, error) {
 	return Validate(enc)
 }
 
-// Validate returns a boolean value indicating whether or not the body of 'r' is a valid OEmbeddings document, conforming to the OEmbeddings JSON schema.
+// ValidateWithReader returns a boolean value indicating whether or not the body of 'r' is a valid OEmbeddings document, conforming to the OEmbeddings JSON schema.
 func ValidateWithReader(r io.Reader) (bool, error) {
 
 	body, err := io.ReadAll(r)

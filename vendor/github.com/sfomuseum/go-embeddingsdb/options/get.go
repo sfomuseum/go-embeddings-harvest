@@ -6,6 +6,7 @@ import (
 	"slices"
 )
 
+// GetFilterFromOptions returns the value of the first [FilterOption] in 'opts' whose key is 'key', or nil if there is none.
 func GetFilterFromOptions(ctx context.Context, key string, opts ...Option) any {
 
 	for _, o := range opts {
@@ -22,6 +23,7 @@ func GetFilterFromOptions(ctx context.Context, key string, opts ...Option) any {
 	return nil
 }
 
+// GetModelFromOptions returns the model of the first [ModelOption] in 'opts', or nil if there is none.
 func GetModelFromOptions(ctx context.Context, opts ...Option) *string {
 
 	for _, o := range opts {
@@ -35,6 +37,7 @@ func GetModelFromOptions(ctx context.Context, opts ...Option) *string {
 	return nil
 }
 
+// GetProviderFromOptions returns the provider of the first [ProviderOption] in 'opts', or nil if there is none.
 func GetProviderFromOptions(ctx context.Context, opts ...Option) *string {
 
 	for _, o := range opts {
@@ -48,6 +51,7 @@ func GetProviderFromOptions(ctx context.Context, opts ...Option) *string {
 	return nil
 }
 
+// GetMaxDistanceFromOptions returns the distance of the first [MaxDistanceOption] in 'opts', or nil if there is none.
 func GetMaxDistanceFromOptions(ctx context.Context, opts ...Option) *float32 {
 
 	for _, o := range opts {
@@ -61,6 +65,7 @@ func GetMaxDistanceFromOptions(ctx context.Context, opts ...Option) *float32 {
 	return nil
 }
 
+// GetMaxResultsFromOptions returns the count of the first [MaxResultsOption] in 'opts', or nil if there is none.
 func GetMaxResultsFromOptions(ctx context.Context, opts ...Option) *int32 {
 
 	for _, o := range opts {
@@ -74,6 +79,7 @@ func GetMaxResultsFromOptions(ctx context.Context, opts ...Option) *int32 {
 	return nil
 }
 
+// GetSimilarProviderFromOptions returns the provider of the first [SimilarProviderOption] in 'opts', or nil if there is none.
 func GetSimilarProviderFromOptions(ctx context.Context, opts ...Option) *string {
 
 	for _, o := range opts {
@@ -87,6 +93,7 @@ func GetSimilarProviderFromOptions(ctx context.Context, opts ...Option) *string 
 	return nil
 }
 
+// GetAllProvidersFromOptions returns the distinct providers of all [ProviderOption] instances in 'opts'.
 func GetAllProvidersFromOptions(ctx context.Context, opts ...Option) []string {
 
 	providers := make([]string, 0)
@@ -106,6 +113,7 @@ func GetAllProvidersFromOptions(ctx context.Context, opts ...Option) []string {
 	return providers
 }
 
+// GetAllModelsFromOptions returns the distinct models of all [ModelOption] instances in 'opts'.
 func GetAllModelsFromOptions(ctx context.Context, opts ...Option) []string {
 
 	models := make([]string, 0)
@@ -125,9 +133,12 @@ func GetAllModelsFromOptions(ctx context.Context, opts ...Option) []string {
 	return models
 }
 
+// GetDimensionFromOptions returns the single dimensions value that is expected to be specified, returning an
+// error if there are none or more than one. Note that the current implementation does not pass 'opts' to
+// [GetAllDimensionsFromOptions] so it always returns the "Missing dimensions option" error.
 func GetDimensionFromOptions(ctx context.Context, opts ...Option) (int, error) {
 
-	dims := GetAllDimensionsFromOptions(ctx)
+	dims := GetAllDimensionsFromOptions(ctx, opts...)
 	count := len(dims)
 
 	switch {
@@ -141,6 +152,7 @@ func GetDimensionFromOptions(ctx context.Context, opts ...Option) (int, error) {
 
 }
 
+// GetAllDimensionsFromOptions returns the distinct dimensions of all [DimensionsOption] instances in 'opts'.
 func GetAllDimensionsFromOptions(ctx context.Context, opts ...Option) []int {
 
 	dimensions := make([]int, 0)
@@ -160,6 +172,7 @@ func GetAllDimensionsFromOptions(ctx context.Context, opts ...Option) []int {
 	return dimensions
 }
 
+// GetAllFiltersFromOptions returns all [FilterOption] instances in 'opts'.
 func GetAllFiltersFromOptions(ctx context.Context, opts ...Option) []*FilterOption {
 
 	filters := make([]*FilterOption, 0)

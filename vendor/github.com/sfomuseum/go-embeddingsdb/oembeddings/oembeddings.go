@@ -1,3 +1,5 @@
+// Package oembeddings defines the OEmbeddings model, the minimal metadata to associate with a vector embedding record,
+// and functions for validating it against an embedded JSON Schema.
 package oembeddings
 
 import (
@@ -9,7 +11,7 @@ import (
 // with links back to the subject depicted in the content on a provider's website. As the name suggests it is modeled
 // in spirit after the OEmbed specification which descibes itself as "a format for allowing an embedded representation
 // of a URL on third party sites.". The `Oembeddings` structure (propeties) MAY be present in the free-form "attributes"
-// dictionary of a [Record] instance. To determine if it is you can use the [Validate] method included with this package.
+// dictionary of a [Record] instance. To determine if it is you can use the [Validate] function included with this package.
 type OEmbeddings struct {
 	// The type of material used to create the vector embeddings. Expected to be "image" or "text".
 	Type string `json:"type"`
@@ -29,6 +31,7 @@ type OEmbeddings struct {
 	ProviderURL string `json:"provider_url"`
 }
 
+// AsMap returns 'o' as a map of strings keyed by its JSON property names. The "depiction_url" key is only included if DepictionURL is not empty.
 func (o *OEmbeddings) AsMap() map[string]string {
 
 	o_map := map[string]string{
@@ -48,6 +51,8 @@ func (o *OEmbeddings) AsMap() map[string]string {
 	return o_map
 }
 
+// FromAttributes returns a new [OEmbeddings] instance derived from 'attrs', which is typically the attributes dictionary of a record.
+// An error is returned if 'attrs' does not validate against the OEmbeddings JSON Schema.
 func FromAttributes(attrs map[string]string) (*OEmbeddings, error) {
 
 	valid, err := ValidateWithAttributes(attrs)

@@ -22,6 +22,9 @@ import (
 // To do: Add filtering mechanism
 // To do: Support reading from remote storage using gocloud.dev/blob
 
+// Iterate returns an iterator that yields the [embeddingsdb.Record] records stored in the Parquet files identified by 'uris'.
+// URIs starting with "http" are queried using DuckDB's read_parquet function; all other URIs are treated as paths to local files.
+// This implementation is only available when built with the `duckdb_iter` build tag.
 func Iterate(ctx context.Context, uris ...string) iter.Seq2[*embeddingsdb.Record, error] {
 
 	return func(yield func(*embeddingsdb.Record, error) bool) {
