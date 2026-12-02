@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"sync"
 
-	"github.com/sfomuseum/go-blobcache/http"
+	"github.com/sfomuseum/go-blobcache/v2/fetch"
 	"github.com/sfomuseum/go-csvdict/v2"
 	"github.com/sfomuseum/go-embeddingsdb"
 )
@@ -156,7 +156,7 @@ func (h *NationalGalleryOfArtHarvester) Iterate(ctx context.Context, opts *Itera
 
 				logger.Debug("Fetch image", "url", im_url)
 
-				im_body, err := http.GetBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
+				im_body, err := fetch.FetchBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
 
 				if err != nil {
 					logger.Error("Failed to retrieve image", "url", im_url, "error", err)

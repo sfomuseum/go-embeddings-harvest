@@ -12,7 +12,7 @@ import (
 	"sync"
 
 	"github.com/aaronland/go-jsonl/walk"
-	"github.com/sfomuseum/go-blobcache/http"
+	"github.com/sfomuseum/go-blobcache/v2/fetch"
 	"github.com/sfomuseum/go-embeddingsdb"
 	"github.com/sfomuseum/go-embeddingsdb/oembeddings"
 )
@@ -177,7 +177,7 @@ func (h *JSONLHarvester) Iterate(ctx context.Context, opts *IterateOptions) iter
 
 					logger.Debug("Fetch image", "url", im_url)
 
-					im_body, err := http.GetBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
+					im_body, err := fetch.FetchBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
 
 					if err != nil {
 						logger.Error("Failed to retrieve image", "url", im_url, "error", err)

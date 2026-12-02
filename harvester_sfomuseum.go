@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/sfomuseum/go-blobcache/http"
+	"github.com/sfomuseum/go-blobcache/v2/fetch"
 	"github.com/sfomuseum/go-embeddingsdb"
 	"github.com/tidwall/gjson"
 	"github.com/whosonfirst/go-reader/v2"
@@ -243,7 +243,7 @@ func (h *SFOMuseumHarvester) iterateMedia(ctx context.Context, opts *IterateOpti
 
 				logger.Debug("Fetch image", "url", im_url)
 
-				im_body, err := http.GetBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
+				im_body, err := fetch.FetchBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
 
 				if err != nil {
 					logger.Error("Failed to retrieve image", "url", im_url, "error", err)
@@ -431,7 +431,7 @@ func (h *SFOMuseumHarvester) iterateInstagram(ctx context.Context, opts *Iterate
 				im_url := fmt.Sprintf("https://static.sfomuseum.org/media/instagram/%s/%s_%s_n.jpg", media_id, media_id, ig_secret)
 				logger.Debug("Fetch image", "url", im_url)
 
-				im_body, err := http.GetBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
+				im_body, err := fetch.FetchBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
 
 				if err != nil {
 					logger.Error("Failed to retrieve image", "url", im_url, "error", err)
@@ -470,7 +470,7 @@ func (h *SFOMuseumHarvester) iterateInstagram(ctx context.Context, opts *Iterate
 				}
 
 				if len(records) > 0 {
-					buffer.Append(records...)					
+					buffer.Append(records...)
 				}
 
 				logger.Debug("Wrote embeddings for instagram image", "url", im_url)
@@ -482,7 +482,7 @@ func (h *SFOMuseumHarvester) iterateInstagram(ctx context.Context, opts *Iterate
 					return
 				}
 			}
-			
+
 		}
 
 		wg.Wait()

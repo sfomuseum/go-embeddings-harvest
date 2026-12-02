@@ -13,7 +13,7 @@ import (
 
 	"github.com/aaronland/go-flickr-api/client"
 	"github.com/aaronland/gocloud/runtimevar"
-	"github.com/sfomuseum/go-blobcache/http"
+	"github.com/sfomuseum/go-blobcache/v2/fetch"
 	"github.com/sfomuseum/go-embeddings"
 	"github.com/sfomuseum/go-embeddingsdb"
 	"github.com/tidwall/gjson"
@@ -32,7 +32,7 @@ type embeddingsForFlickrSPROptions struct {
 	// The [embeddings.Embedder[float32]] instance to derive embeddings with.
 	EmbeddingsClient embeddings.Embedder[float32]
 	// CacheOptions configures local or remote HTTP asset caching behavior.
-	CacheOptions *http.GetWithCacheOptions
+	CacheOptions *fetch.FetchWithCacheOptions
 	// PreCache indicates whether assets should be downloaded into the cache without embedding them.
 	PreCache bool
 }
@@ -370,7 +370,7 @@ func (h *FlickrAPIHarvester) embeddingsForFlickrSPR(ctx context.Context, opts *e
 
 	ph_url := fmt.Sprintf("https://live.staticflickr.com/%s/%s_%s.jpg", server, id, secret)
 
-	im_body, err := http.GetBytesWithCacheAndOptions(ctx, opts.CacheOptions, ph_url)
+	im_body, err := fetch.FetchBytesWithCacheAndOptions(ctx, opts.CacheOptions, ph_url)
 
 	if err != nil {
 		return nil, err

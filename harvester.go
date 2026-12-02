@@ -5,9 +5,9 @@ package harvest
 import (
 	"context"
 	"iter"
-	
+
 	"github.com/aaronland/go-roster/v2"
-	"github.com/sfomuseum/go-blobcache/http"
+	"github.com/sfomuseum/go-blobcache/v2/fetch"
 	"github.com/sfomuseum/go-embeddings"
 	"github.com/sfomuseum/go-embeddingsdb"
 	"github.com/sfomuseum/go-flags/multi"
@@ -19,7 +19,7 @@ type IterateOptions struct {
 	// EmbeddingsClient is the embedder used to generate vector embeddings for data records.
 	EmbeddingsClient embeddings.Embedder[float32]
 	// CacheOptions configures local or remote HTTP asset caching behavior.
-	CacheOptions *http.GetWithCacheOptions
+	CacheOptions *fetch.FetchWithCacheOptions
 	// Throttle acts as a concurrency limiter channel for managing API or network requests.
 	Throttle chan bool
 	// Models lists the model names/labels to be used when deriving embeddings.

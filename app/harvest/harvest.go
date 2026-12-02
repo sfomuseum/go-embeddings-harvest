@@ -8,8 +8,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sfomuseum/go-blobcache"
-	"github.com/sfomuseum/go-blobcache/http"
+	"github.com/sfomuseum/go-blobcache/v2"
+	"github.com/sfomuseum/go-blobcache/v2/fetch"
 	"github.com/sfomuseum/go-embeddings"
 	"github.com/sfomuseum/go-embeddings-harvest"
 	"github.com/sfomuseum/go-embeddingsdb/parquet"
@@ -60,11 +60,8 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	defer blob_c.Close()
 
-	http_cl := http.NewRetryableClient()
-
-	cache_opts := &http.GetWithCacheOptions{
+	cache_opts := &fetch.FetchWithCacheOptions{
 		CheckLastModTime: opts.CacheCheckLastmodified,
-		Client:           http_cl,
 		BlobCache:        blob_c,
 	}
 
