@@ -12,7 +12,7 @@ import (
 	jw "github.com/aaronland/go-jsonl/walk"
 	"github.com/aaronland/go-smithsonian-openaccess"
 	"github.com/aaronland/go-smithsonian-openaccess/walk"
-	"github.com/sfomuseum/go-blobcache/http"
+	"github.com/sfomuseum/go-blobcache/v2/fetch"
 	"github.com/sfomuseum/go-embeddingsdb"
 	"github.com/tidwall/gjson"
 	"gocloud.dev/blob"
@@ -206,7 +206,7 @@ func (h *SmithsonianHarvester) Iterate(ctx context.Context, opts *IterateOptions
 
 					im_url = fmt.Sprintf("%s_screen", im_url)
 
-					im_body, err := http.GetBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
+					im_body, err := fetch.FetchBytesWithCacheAndOptions(ctx, opts.CacheOptions, im_url)
 
 					if err != nil {
 						logger.Error("Failed to retrieve image", "url", im_url, "error", err)

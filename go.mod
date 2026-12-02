@@ -8,7 +8,7 @@ require (
 	github.com/aaronland/go-roster/v2 v2.0.0
 	github.com/aaronland/go-smithsonian-openaccess v0.3.0
 	github.com/aaronland/gocloud v1.3.6
-	github.com/sfomuseum/go-blobcache v1.2.1
+	github.com/sfomuseum/go-blobcache/v2 v2.0.0
 	github.com/sfomuseum/go-csvdict/v2 v2.0.1
 	github.com/sfomuseum/go-embeddings v0.10.0
 	github.com/sfomuseum/go-embeddingsdb v0.25.0
