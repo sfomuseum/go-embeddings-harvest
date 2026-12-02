@@ -39,7 +39,7 @@ func init() {
 }
 
 // NewGrpcClient will return a new [GrpcClient] instance implementing the [Client] interface
-// derived from 'uri' which is expected to take the port of:
+// derived from 'uri' which is expected to take the form of:
 //
 //	grpc://{HOST}:{PORT}?{PARAMETERS}
 //
@@ -201,6 +201,7 @@ func (e *GrpcClient) GetRecord(ctx context.Context, req *embeddingsdb.GetRecordR
 	return record, nil
 }
 
+// RemoveRecord removes the record matching 'req' from a gRPC-backed embeddings database.
 func (e *GrpcClient) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveRecordRequest, opts ...options.Option) error {
 
 	grpc_req := &embeddingsdb_grpc.RemoveRecordRequest{
@@ -220,6 +221,8 @@ func (e *GrpcClient) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveR
 	return nil
 }
 
+// ListRecords returns a paginated list of records from a gRPC-backed embeddings database. Countable and cursor pagination options
+// are supported and the "provider" and "model" filters in 'opts' (if any) are sent to the server.
 func (e *GrpcClient) ListRecords(ctx context.Context, pg_opts pagination.Options, opts ...options.Option) ([]*embeddingsdb.Record, pagination.Results, error) {
 
 	grpc_pg := &embeddingsdb_grpc.PaginationOptions{
@@ -382,6 +385,7 @@ func (e *GrpcClient) SimilarRecordsById(ctx context.Context, req *embeddingsdb.S
 	return results, nil
 }
 
+// Models returns the unique list of models from a gRPC-backed embeddings database. Options are currently ignored.
 func (e *GrpcClient) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	req := &embeddingsdb_grpc.GetModelsRequest{}
@@ -397,6 +401,7 @@ func (e *GrpcClient) Models(ctx context.Context, opts ...options.Option) ([]stri
 	return rsp.Model, nil
 }
 
+// Providers returns the unique list of providers from a gRPC-backed embeddings database. Options are currently ignored.
 func (e *GrpcClient) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	req := &embeddingsdb_grpc.GetProvidersRequest{}
@@ -412,6 +417,7 @@ func (e *GrpcClient) Providers(ctx context.Context, opts ...options.Option) ([]s
 	return rsp.Provider, nil
 }
 
+// PaginationType returns the pagination type reported by a gRPC-backed embeddings database.
 func (cl *GrpcClient) PaginationType(ctx context.Context, opts ...options.Option) (database.PaginationType, error) {
 
 	req := &embeddingsdb_grpc.GetPaginationTypeRequest{}
@@ -427,6 +433,7 @@ func (cl *GrpcClient) PaginationType(ctx context.Context, opts ...options.Option
 	return database.NewPaginationType(rsp.PaginationType)
 }
 
+// Close does nothing and returns nil.
 func (cl *GrpcClient) Close(ctx context.Context) error {
 	return nil
 }

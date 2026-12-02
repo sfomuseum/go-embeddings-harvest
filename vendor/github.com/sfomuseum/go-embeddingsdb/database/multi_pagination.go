@@ -2,7 +2,8 @@ package database
 
 import (
 	"encoding/base64"
-	"encoding/json"
+	"encoding/json/v2"
+	"fmt"
 	"log/slog"
 
 	"github.com/aaronland/go-pagination"
@@ -23,13 +24,18 @@ const (
 // underlying databases.  It encodes the current database index, page number,
 // cursor string (for cursor based pagination) and direction.
 type MultiDatabaseCursorState struct {
-	DatabaseIndex int                    `json:"db_idx"`
-	Page          int64                  `json:"page"`
-	Cursor        string                 `json:"cursor"`
-	Direction     MultiDatabaseDirection `json:"dir"` // Keeps track of which way we are shifting
+	// DatabaseIndex is the zero-based index of the underlying database currently being paginated.
+	DatabaseIndex int `json:"db_idx"`
+	// Page is the page number within the current database (for countable pagination).
+	Page int64 `json:"page"`
+	// Cursor is the pagination cursor within the current database (for cursor pagination).
+	Cursor string `json:"cursor"`
+	// Direction indicates whether the state points to the next or previous page.
+	Direction MultiDatabaseDirection `json:"dir"` // Keeps track of which way we are shifting
 }
 
-// String serializes the MultiDatabaseCursorState into a URL-safe Base64 encoded string.
+// String serializes the MultiDatabaseCursorState as JSON and returns it encoded using standard (not URL-safe) padded Base64.
+// If serialization fails an empty string is returned.
 func (c MultiDatabaseCursorState) String() string {
 
 	b, err := json.Marshal(c)
@@ -42,7 +48,7 @@ func (c MultiDatabaseCursorState) String() string {
 	return base64.StdEncoding.EncodeToString(b)
 }
 
-// ParseCursorState decodes a Base64 string back into a MultiDatabaseCursorState.
+// ParseCursorState decodes a standard Base64 encoded JSON string, as produced by [MultiDatabaseCursorState.String], back into a MultiDatabaseCursorState. An error is returned if the string can't be decoded or if the database index or page number is negative.
 func ParseCursorState(s string) (MultiDatabaseCursorState, error) {
 
 	var state MultiDatabaseCursorState
@@ -54,7 +60,18 @@ func ParseCursorState(s string) (MultiDatabaseCursorState, error) {
 	}
 
 	err = json.Unmarshal(b, &state)
-	return state, err
+
+	if err != nil {
+		return state, err
+	}
+
+	// Cursors are supplied by clients so negative values must be rejected
+	// before they are used as slice indices or page numbers.
+	if state.DatabaseIndex < 0 || state.Page < 0 {
+		return MultiDatabaseCursorState{}, fmt.Errorf("Invalid cursor state")
+	}
+
+	return state, nil
 }
 
 // MultiDatabasePaginationResults implements pagination.Results for a MultiDatabase.

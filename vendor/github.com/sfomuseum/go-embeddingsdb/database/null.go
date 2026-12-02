@@ -11,8 +11,10 @@ import (
 	"github.com/sfomuseum/go-embeddingsdb/options"
 )
 
+// NullDatabaseScheme is the URI scheme used to register [NullDatabase].
 const NullDatabaseScheme string = "null"
 
+// NullDatabase is an implementation of the [Database] interface that stores nothing and returns empty results.
 type NullDatabase struct {
 	Database
 }
@@ -27,53 +29,54 @@ func init() {
 	}
 }
 
+// NewNullDatabase returns a new [NullDatabase]. The 'uri' value is ignored.
 func NewNullDatabase(ctx context.Context, uri string) (Database, error) {
 	db := &NullDatabase{}
 	return db, nil
 }
 
-// Return the URI string used to instantiate the Database instance.
+// URI returns the string "null://".
 func (db *NullDatabase) URI() string {
 	return fmt.Sprintf("%s://", NullDatabaseScheme)
 }
 
-// Export the contents of the database. Where and how a database is exported are left as details for specific implementations.
+// Export does nothing and returns nil.
 func (db *NullDatabase) Export(ctx context.Context, uri string, opts ...options.Option) error {
 	return nil
 }
 
-// Add adds a [embeddingsdb.Record] instance to the underlying database implementation. Returns true or false if the addition was batched.
+// AddRecord discards 'rec' and returns false (not batched) and a nil error.
 func (db *NullDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Record, opts ...options.Option) (bool, error) {
 	return false, nil
 }
 
-// The number of batched records currently waiting to be added.
+// BatchedRecordsCount always returns 0.
 func (db *NullDatabase) BatchedRecordsCount(ctx context.Context, opts ...options.Option) (int, error) {
 	return 0, nil
 }
 
-// Add the pending batched records.
+// AddBatchedRecord does nothing and returns nil.
 func (db *NullDatabase) AddBatchedRecord(ctx context.Context, opts ...options.Option) error {
 	return nil
 }
 
-// Return the EmbeddingsDB instance record matching 'provider', 'depiction_id' and 'model'.
+// GetRecord always returns a "Not found" error.
 func (db *NullDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRecordRequest, opts ...options.Option) (*embeddingsdb.Record, error) {
 	return nil, fmt.Errorf("Not found")
 }
 
-// Remove a record from an EmbeddingsDB instance.
+// RemoveRecord does nothing and returns nil.
 func (db *NullDatabase) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveRecordRequest, opts ...options.Option) error {
 	return nil
 }
 
-// Find similar records for a given model and record instance.
+// SimilarRecords always returns an empty list of results.
 func (db *NullDatabase) SimilarRecords(ctx context.Context, rec *embeddingsdb.SimilarRecordsRequest, opts ...options.Option) ([]*embeddingsdb.SimilarRecord, error) {
 	results := make([]*embeddingsdb.SimilarRecord, 0)
 	return results, nil
 }
 
-// ListRecords returns a paginated list of records stored in the database.
+// ListRecords returns an empty list of records with countable pagination results for a total count of 0.
 func (db *NullDatabase) ListRecords(ctx context.Context, pg_opts pagination.Options, opts ...options.Option) ([]*embeddingsdb.Record, pagination.Results, error) {
 
 	records := make([]*embeddingsdb.Record, 0)
@@ -87,43 +90,44 @@ func (db *NullDatabase) ListRecords(ctx context.Context, pg_opts pagination.Opti
 	return records, pg, nil
 }
 
-// IterateRecords returns an [iter.Seq2[*embeddingsdb.Record, error]] for each record stored in the database.
+// IterateRecords returns an iterator that yields no records.
 func (db *NullDatabase) IterateRecords(ctx context.Context, opts ...options.Option) iter.Seq2[*embeddingsdb.Record, error] {
 	return func(yield func(*embeddingsdb.Record, error) bool) {}
 }
 
+// CountRecords always returns 0.
 func (db *NullDatabase) CountRecords(ctx context.Context, opts ...options.Option) (int64, error) {
 	return 0, nil
 }
 
-// Return the Unix timestamp of the last update to the Database instance.
+// LastUpdate always returns 0.
 func (db *NullDatabase) LastUpdate(ctx context.Context, opts ...options.Option) (int64, error) {
 	return 0, nil
 }
 
-// Return the list of dimensions supported by this Database  implementation.
+// Dimensions returns a list containing only 0.
 func (db *NullDatabase) Dimensions(ctx context.Context, opts ...options.Option) ([]int, error) {
 	return []int{0}, nil
 }
 
-// Return the unique list of models, for zero (all) or more providers, across all the embeddings.
+// Models always returns an empty list.
 func (db *NullDatabase) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 	models := make([]string, 0)
 	return models, nil
 }
 
-// Return the unique list of providers across all the embeddings.
+// Providers always returns an empty list.
 func (db *NullDatabase) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 	providers := make([]string, 0)
 	return providers, nil
 }
 
-// Return the pagination type used by the database.
+// PaginationType returns [NullPaginationType].
 func (db *NullDatabase) PaginationType(ctx context.Context, opts ...options.Option) (PaginationType, error) {
 	return NullPaginationType, nil
 }
 
-// Close performs and terminating functions required by the database.
+// Close does nothing and returns nil.
 func (db *NullDatabase) Close(ctx context.Context) error {
 	return nil
 }

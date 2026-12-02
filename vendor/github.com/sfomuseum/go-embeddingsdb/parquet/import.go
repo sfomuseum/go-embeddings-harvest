@@ -12,14 +12,20 @@ import (
 	"github.com/sfomuseum/go-parquet"
 )
 
+// ImportOptions defines options for [ImportWithOptions].
 type ImportOptions struct {
-	Client  client.Client
-	Start   int64
-	End     int64
+	// Client is the [client.Client] used to add records to an embeddings database.
+	Client client.Client
+	// Start, if greater than 0, is the position of the first record (in each Parquet file) to import; earlier records are skipped.
+	Start int64
+	// End, if greater than 0, is the position at which to stop importing records from each Parquet file.
+	End int64
+	// Workers is the number of concurrent goroutines used to add records. It must be at least 1.
 	Workers int
 }
 
-// Import [*embeddingsdb.Record] records stored in one or more Parquet files identified by 'uris' and add them to an embeddings database using 'cl'.
+// Import reads [*embeddingsdb.Record] records stored in one or more Parquet files identified by 'uris' and adds them to an embeddings database using 'cl'. It uses a single worker and no start or end positions.
+// It returns the number of records read.
 func Import(ctx context.Context, cl client.Client, uris ...string) (int64, error) {
 
 	opts := &ImportOptions{
@@ -32,7 +38,9 @@ func Import(ctx context.Context, cl client.Client, uris ...string) (int64, error
 	return ImportWithOptions(ctx, opts, uris...)
 }
 
-// ImportWithOptions [*embeddingsdb.Record] records whose position is between 'start' and 'end' (inclusive) stored in one or more Parquet files identified by 'uris' and add them to an embeddings database using 'cl'.
+// ImportWithOptions reads [*embeddingsdb.Record] records stored in one or more Parquet files identified by 'uris' and adds them to an
+// embeddings database using 'opts.Client', optionally limited by 'opts.Start' and 'opts.End' and using 'opts.Workers' concurrent workers.
+// Records whose key has already been seen during the import are skipped. It returns the number of records read.
 func ImportWithOptions(ctx context.Context, opts *ImportOptions, uris ...string) (int64, error) {
 
 	logger := slog.Default()

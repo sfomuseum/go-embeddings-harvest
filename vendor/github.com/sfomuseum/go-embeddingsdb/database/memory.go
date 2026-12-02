@@ -19,6 +19,7 @@ import (
 	"github.com/sfomuseum/go-embeddingsdb/options"
 )
 
+// MemoryDatabaseScheme is the URI scheme used to register [MemoryDatabase].
 const MemoryDatabaseScheme string = "memory"
 
 // MemoryDatabase is an implementation of the [Database] interface that stores records in memory.
@@ -110,7 +111,7 @@ func NewMemoryDatabase(ctx context.Context, uri string) (Database, error) {
 	return db, nil
 }
 
-// Return the URI string used to instantiate the Database instance.
+// URI returns the URI string used to instantiate the database.
 func (db *MemoryDatabase) URI() string {
 	return db.db_uri
 }
@@ -137,17 +138,17 @@ func (db *MemoryDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Recor
 	return false, nil
 }
 
-// The number of batched records currently waiting to be added (always 0).
+// BatchedRecordsCount returns the number of batched records waiting to be added (always 0).
 func (db *MemoryDatabase) BatchedRecordsCount(ctx context.Context, opts ...options.Option) (int, error) {
 	return 0, nil
 }
 
-// Add the pending batched records (a no-op).
+// AddBatchedRecords adds the pending batched records (a no-op).
 func (db *MemoryDatabase) AddBatchedRecords(ctx context.Context, opts ...options.Option) error {
 	return nil
 }
 
-// Return the EmbeddingsDB instance record matching 'provider', 'depiction_id' and 'model'.
+// GetRecord returns a copy of the record matching 'req', or [RecordNotFound] if there is none.
 func (db *MemoryDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRecordRequest, opts ...options.Option) (*embeddingsdb.Record, error) {
 
 	db.mu.RLock()
@@ -162,7 +163,7 @@ func (db *MemoryDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRe
 	return cloneRecord(r), nil
 }
 
-// Remove a record from an EmbeddingsDB instance.
+// RemoveRecord removes the record matching 'req', or returns [RecordNotFound] if there is none.
 func (db *MemoryDatabase) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveRecordRequest, opts ...options.Option) error {
 
 	db.mu.Lock()
@@ -362,7 +363,7 @@ func (db *MemoryDatabase) Export(ctx context.Context, uri string, opts ...option
 	return NotImplemented
 }
 
-// Return the Unix timestamp of the last update to the Database instance.
+// LastUpdate returns the Unix timestamp of the last record addition or removal (0 if none).
 func (db *MemoryDatabase) LastUpdate(ctx context.Context, opts ...options.Option) (int64, error) {
 
 	db.mu.RLock()
@@ -371,7 +372,7 @@ func (db *MemoryDatabase) LastUpdate(ctx context.Context, opts ...options.Option
 	return db.lastupdate, nil
 }
 
-// Return the list of dimensions supported by this Database implementation. If no dimensions were
+// Dimensions returns the list of dimensions supported by the database. If no dimensions were
 // configured then the distinct dimensions of the stored embeddings are returned.
 func (db *MemoryDatabase) Dimensions(ctx context.Context, opts ...options.Option) ([]int, error) {
 
@@ -395,7 +396,7 @@ func (db *MemoryDatabase) Dimensions(ctx context.Context, opts ...options.Option
 	return dimensions, nil
 }
 
-// Return the unique list of models, for zero (all) or more providers, across all the embeddings.
+// Models returns the sorted, unique list of models, optionally limited to the providers set in 'opts'.
 func (db *MemoryDatabase) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	providers := options.GetAllProvidersFromOptions(ctx, opts...)
@@ -421,7 +422,7 @@ func (db *MemoryDatabase) Models(ctx context.Context, opts ...options.Option) ([
 	return models, nil
 }
 
-// Return the unique list of providers across all the embeddings.
+// Providers returns the sorted, unique list of providers across all records.
 func (db *MemoryDatabase) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	seen := make(map[string]bool)
@@ -440,7 +441,7 @@ func (db *MemoryDatabase) Providers(ctx context.Context, opts ...options.Option)
 	return providers, nil
 }
 
-// Return the pagination type used by the database.
+// PaginationType returns [CountablePaginationType].
 func (db *MemoryDatabase) PaginationType(ctx context.Context, opts ...options.Option) (PaginationType, error) {
 	return CountablePaginationType, nil
 }

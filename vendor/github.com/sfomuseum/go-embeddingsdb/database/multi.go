@@ -196,7 +196,7 @@ func (db *MultiDatabase) URI() string {
 	return u.String()
 }
 
-// Export the contents of the database. Where and how a database is exported are left as details for specific implementations.
+// Export exports each of the underlying databases to 'uri', stopping at the first error.
 func (db *MultiDatabase) Export(ctx context.Context, uri string, opts ...options.Option) error {
 
 	for _, target_db := range db.databases {
@@ -211,7 +211,8 @@ func (db *MultiDatabase) Export(ctx context.Context, uri string, opts ...options
 	return nil
 }
 
-// Add adds a [embeddingsdb.Record] instance to the underlying database implementation. Returns true or false if the addition was batched.
+// AddRecord adds 'rec' to the underlying database whose dimensions match the number of embeddings in 'rec'.
+// An error is returned if there is no such database. The returned boolean is whether the addition was batched.
 func (db *MultiDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Record, opts ...options.Option) (bool, error) {
 
 	dims := len(rec.Embeddings)
@@ -225,7 +226,7 @@ func (db *MultiDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Record
 	return target_db.AddRecord(ctx, rec, opts...)
 }
 
-// The number of batched records currently waiting to be added.
+// BatchedRecordsCount returns the sum of the batched records waiting to be added across all the underlying databases.
 func (db *MultiDatabase) BatchedRecordsCount(ctx context.Context, opts ...options.Option) (int, error) {
 
 	total := 0
@@ -244,7 +245,7 @@ func (db *MultiDatabase) BatchedRecordsCount(ctx context.Context, opts ...option
 	return total, nil
 }
 
-// Add the pending batched records.
+// AddBatchedRecord adds the pending batched records of every underlying database (by calling its AddBatchedRecords method).
 func (db *MultiDatabase) AddBatchedRecord(ctx context.Context, opts ...options.Option) error {
 
 	for _, target_db := range db.databases {
@@ -259,7 +260,7 @@ func (db *MultiDatabase) AddBatchedRecord(ctx context.Context, opts ...options.O
 	return nil
 }
 
-// Return the EmbeddingsDB instance record matching 'provider', 'depiction_id' and 'model'.
+// GetRecord returns the record matching 'req' from the underlying database that contains 'req.Model'.
 func (db *MultiDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRecordRequest, opts ...options.Option) (*embeddingsdb.Record, error) {
 
 	target_db, err := db.databaseForModel(ctx, req.Model, opts...)
@@ -272,7 +273,7 @@ func (db *MultiDatabase) GetRecord(ctx context.Context, req *embeddingsdb.GetRec
 	return target_db.GetRecord(ctx, req, opts...)
 }
 
-// Remove a record from an EmbeddingsDB instance.
+// RemoveRecord removes the record matching 'req' from the underlying database that contains 'req.Model'.
 func (db *MultiDatabase) RemoveRecord(ctx context.Context, req *embeddingsdb.RemoveRecordRequest, opts ...options.Option) error {
 
 	target_db, err := db.databaseForModel(ctx, req.Model, opts...)
@@ -284,7 +285,7 @@ func (db *MultiDatabase) RemoveRecord(ctx context.Context, req *embeddingsdb.Rem
 	return target_db.RemoveRecord(ctx, req, opts...)
 }
 
-// Find similar records for a given model and record instance.
+// SimilarRecords finds similar records in the underlying database that contains 'req.Model'.
 func (db *MultiDatabase) SimilarRecords(ctx context.Context, req *embeddingsdb.SimilarRecordsRequest, opts ...options.Option) ([]*embeddingsdb.SimilarRecord, error) {
 
 	target_db, err := db.databaseForModel(ctx, req.Model, opts...)
@@ -572,7 +573,7 @@ func (db *MultiDatabase) CountRecords(ctx context.Context, opts ...options.Optio
 	return count_all, nil
 }
 
-// IterateRecords returns an [iter.Seq2[*embeddingsdb.Record, error]] for each record stored in the database.
+// IterateRecords returns an iterator over the records of each underlying database in turn.
 func (db *MultiDatabase) IterateRecords(ctx context.Context, opts ...options.Option) iter.Seq2[*embeddingsdb.Record, error] {
 
 	return func(yield func(*embeddingsdb.Record, error) bool) {
@@ -596,7 +597,7 @@ func (db *MultiDatabase) IterateRecords(ctx context.Context, opts ...options.Opt
 	}
 }
 
-// Return the Unix timestamp of the last update to the Database instance.
+// LastUpdate returns the most recent last update Unix timestamp across the underlying databases, which are queried concurrently.
 func (db *MultiDatabase) LastUpdate(ctx context.Context, opts ...options.Option) (int64, error) {
 
 	lastupdate := int64(0)
@@ -646,7 +647,7 @@ func (db *MultiDatabase) LastUpdate(ctx context.Context, opts ...options.Option)
 	return lastupdate, nil
 }
 
-// Return the list of dimensions supported by this Database  implementation.
+// Dimensions returns the dimensions of the underlying databases, in no particular order.
 func (db *MultiDatabase) Dimensions(ctx context.Context, opts ...options.Option) ([]int, error) {
 
 	dims := make([]int, 0)
@@ -658,7 +659,7 @@ func (db *MultiDatabase) Dimensions(ctx context.Context, opts ...options.Option)
 	return dims, nil
 }
 
-// Return the unique list of models, for zero (all) or more providers, across all the embeddings.
+// Models returns the unique list of models gathered from the underlying databases, which are queried concurrently.
 func (db *MultiDatabase) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	models := make([]string, 0)
@@ -712,7 +713,7 @@ func (db *MultiDatabase) Models(ctx context.Context, opts ...options.Option) ([]
 	return models, nil
 }
 
-// Return the unique list of providers across all the embeddings.
+// Providers returns the unique list of providers gathered from the underlying databases, which are queried concurrently.
 func (db *MultiDatabase) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	providers := make([]string, 0)
@@ -766,12 +767,12 @@ func (db *MultiDatabase) Providers(ctx context.Context, opts ...options.Option) 
 	return providers, nil
 }
 
-// Return the pagination type used by the database.
+// PaginationType returns [MultiPaginationType].
 func (db *MultiDatabase) PaginationType(ctx context.Context, opts ...options.Option) (PaginationType, error) {
 	return MultiPaginationType, nil
 }
 
-// Close performs and terminating functions required by the database.
+// Close closes each of the underlying databases, stopping at the first error.
 func (db *MultiDatabase) Close(ctx context.Context) error {
 
 	for _, target_db := range db.databases {

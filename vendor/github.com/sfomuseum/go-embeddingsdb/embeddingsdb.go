@@ -1,3 +1,6 @@
+// Package embeddingsdb defines the core types (records, signatures, requests and responses)
+// used to store and query embeddings in an embeddings database, along with functions for
+// converting them to and from their gRPC equivalents.
 package embeddingsdb
 
 import (
@@ -6,6 +9,7 @@ import (
 	"github.com/sfomuseum/go-embeddingsdb/oembeddings"
 )
 
+// GetRecordRequest is a struct containing properties for retrieving a single record from an embeddings database.
 type GetRecordRequest struct {
 	// Provider is the name (or context) of the provider responsible for DepictionId.
 	Provider string `json:"provider"`
@@ -15,14 +19,18 @@ type GetRecordRequest struct {
 	DepictionId string `json:"depiction_id"`
 }
 
+// Key returns the string "{PROVIDER}-{DEPICTION_ID}-{MODEL}" identifying the requested record.
 func (r *GetRecordRequest) Key() string {
 	return fmt.Sprintf("%s-%s-%s", r.Provider, r.DepictionId, r.Model)
 }
 
+// GetRecordResponse is a struct containing the record returned for a [GetRecordRequest].
 type GetRecordResponse struct {
+	// Record is the record matching the request.
 	Record *Record `json:"record"`
 }
 
+// RemoveRecordRequest is a struct containing properties for removing a single record from an embeddings database.
 type RemoveRecordRequest struct {
 	// Provider is the name (or context) of the provider responsible for DepictionId.
 	Provider string `json:"provider"`
@@ -32,10 +40,13 @@ type RemoveRecordRequest struct {
 	DepictionId string `json:"depiction_id"`
 }
 
+// Key returns the string "{PROVIDER}-{DEPICTION_ID}-{MODEL}" identifying the record to remove.
 func (r *RemoveRecordRequest) Key() string {
 	return fmt.Sprintf("%s-%s-%s", r.Provider, r.DepictionId, r.Model)
 }
 
+// SimilarRecordsByIdRequest is a struct containing properties for querying records similar to an existing record
+// identified by provider, model and depiction ID.
 type SimilarRecordsByIdRequest struct {
 	// Provider is the name (or context) of the provider responsible for DepictionId.
 	Provider string `json:"provider"`
@@ -51,11 +62,13 @@ type SimilarRecordsRequest struct {
 	Model string `json:"model"`
 	// Embeddings are the embeddings to use for querying similar records.
 	Embeddings []float32 `json:"embeddings"`
-	// Zero or more depiction IDs to explicitly exclude from results.
+	// Exclude is zero or more depiction IDs to explicitly exclude from results.
 	Exclude []string `json:"exclude,omitempty"`
 }
 
+// SimilarRecordResponse is a struct containing the records returned for a similarity query.
 type SimilarRecordResponse struct {
+	// Records are the records similar to the query, each with its distance from the query embeddings.
 	Records []*SimilarRecord `json:"records"`
 }
 
@@ -63,22 +76,23 @@ type SimilarRecordResponse struct {
 type SimilarRecord struct {
 	// Provider is the name (or context) of the provider responsible for DepictionId.
 	Provider string `json:"provider"`
-	// DepictionID is the unique identifier	for the	depiction associated with the result.
+	// DepictionId is the unique identifier for the depiction associated with the result.
 	DepictionId string `json:"depiction_id"`
-	// DepictionID is the unique identifier	for the	subject associated with the result depiction.
+	// SubjectId is the unique identifier for the subject associated with the result depiction.
 	SubjectId string `json:"subject_id"`
 	// Distance is the distance between the input embeddings and the result embeddings.
+	// Note that it is encoded in JSON using the key "similarity".
 	Distance float32 `json:"similarity"`
 	// Attributes is an arbitrary map of key-value properties associated with the embeddings.
 	Attributes map[string]string `json:"attributes"`
 }
 
-// Derive an [oembeddings.OEmbeddings] instance from the attributes in 'r'.
+// OEmbeddings derives an [oembeddings.OEmbeddings] instance from the attributes in 'r'.
 func (r *SimilarRecord) OEmbeddings() (*oembeddings.OEmbeddings, error) {
 	return oembeddings.FromAttributes(r.Attributes)
 }
 
-// Derive an [oembeddings.OEmbeddings] instance from the attributes in 'r'. Return nil if this is not possible.
+// OEmbeddingsOrNil derives an [oembeddings.OEmbeddings] instance from the attributes in 'r'. It returns nil if this is not possible.
 func (r *SimilarRecord) OEmbeddingsOrNil() *oembeddings.OEmbeddings {
 	oe, _ := oembeddings.FromAttributes(r.Attributes)
 	return oe

@@ -10,7 +10,9 @@ import (
 
 // ReadSeekerAt is the combination of io.ReadSeeker and io.ReaderAt.
 type ReadSeekerAt interface {
+	// ReadSeeker provides sequential Read and Seek, used to move through the Parquet file.
 	io.ReadSeeker
+	// ReaderAt provides random-access ReadAt, as required by the Parquet reader to read the footer and column chunks.
 	io.ReaderAt
 }
 

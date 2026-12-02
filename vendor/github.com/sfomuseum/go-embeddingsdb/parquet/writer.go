@@ -1,3 +1,5 @@
+// Package parquet provides tools for reading, writing, merging, importing and exporting
+// [embeddingsdb.Record] records encoded as Parquet files, along with summary statistics stored as Parquet metadata.
 package parquet
 
 import (
@@ -33,6 +35,7 @@ func NewWriter(ctx context.Context, uri string) (*ParquetWriter, error) {
 	return newWriter(ctx, parquet_writer)
 }
 
+// NewWriterWithIoWriteCloser returns a new [ParquetWriter] instance that writes to 'wr'. Closing the returned writer also closes 'wr'.
 func NewWriterWithIoWriteCloser(ctx context.Context, wr io.WriteCloser) (*ParquetWriter, error) {
 
 	parquet_writer, err := sfom_parquet.NewWriterWithIoWriteCloser[*embeddingsdb.Record](ctx, wr)

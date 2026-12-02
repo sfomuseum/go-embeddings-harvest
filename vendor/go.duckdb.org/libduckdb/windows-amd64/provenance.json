@@ -1,7 +1,7 @@
 {
-  "duckdb_version": "v2.0.0",
+  "duckdb_version": "v2.0.1",
   "platform": "windows-amd64",
-  "sha256": "b900706bcd5501b94c90b86a23b941a18fa1a73094d414f5ca7e7637cfd9ceea",
-  "source": "d54cbbe3df17e8e5ce68312f483b4155836112aa",
-  "url": "https://github.com/duckdb/duckdb/releases/download/v2.0.0/duckdb-static-libs-windows-mingw.tar.gz"
+  "sha256": "99a432db9e0edca8ddde279747f3dbd56605492f5a5d7eca879525a4c68f772c",
+  "source": "8d78114e90a53823803660bf821f6073ac87da8c",
+  "url": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-static-libs-windows-mingw.tar.gz"
 }

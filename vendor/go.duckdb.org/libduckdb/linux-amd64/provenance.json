@@ -1,7 +1,7 @@
 {
-  "duckdb_version": "v2.0.0",
+  "duckdb_version": "v2.0.1",
   "platform": "linux-amd64",
-  "sha256": "112d62c980f5447cd303a70b3dacbc09acd41ccb4ef6d154e8629f543a0f8568",
-  "source": "d54cbbe3df17e8e5ce68312f483b4155836112aa",
-  "url": "https://github.com/duckdb/duckdb/releases/download/v2.0.0/duckdb-static-libs-linux-amd64.tar.gz"
+  "sha256": "2d5655fd5948dfb0cd16df5fc8f7cdf0b37948374cf0629af995cf4a5e3a4c82",
+  "source": "8d78114e90a53823803660bf821f6073ac87da8c",
+  "url": "https://github.com/duckdb/duckdb/releases/download/v2.0.1/duckdb-static-libs-linux-amd64.tar.gz"
 }

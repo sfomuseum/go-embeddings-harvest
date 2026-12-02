@@ -2,6 +2,10 @@
 
 An opinionated Go package for storing, indexing and querying vector embeddings.
 
+## Documentation
+
+[![Go Reference](https://pkg.go.dev/badge/github.com/sfomuseum/go-embeddingsdb.svg)](https://pkg.go.dev/github.com/sfomuseum/go-embeddingsdb)
+
 ## Motivation
 
 There are many vector databases or databases with support for managing vector embeddings. This is not another one. This is, instead, an opinionated Go package for storing, indexing and querying vector embeddings independent of the underlying database using a common interface. Currently efforts are focused on the DuckDB-backed database (using the VSS extension) and a gRPC client/server implementation. The code, as writen, should make it easy enough to support other implementations but those have not been written yet.
@@ -202,8 +206,6 @@ The SQLite implementation while has slower query times than DuckDB but stores (a
 
 The DuckDB implementation is generally faster than the SQLite but requires that all your data be stored in memory. That data is periodically exported to disk in order that it may be re-imported without indexing all the data from scratch but it takes a noticeable amount of time to import that data at start up time. It is enabled with the `duckdb` build tag, described below.
 
-The Bleve implementation is also fast, has a fast start-up time, doesn't require loading all the data in to memory, doesn't use an unmanageable amount of disk space but remains a non-trivial chore to set up because of the dependency on `libfaiss` (see details in [database/README.md](database/README.md#bleve)) which is "finnicky" at best. It's also unclear to me whether it is possible to create a single, bundled executable of the Bleve implementation because of the `libfaiss` depedency. It is enabled with the `bleve` and `vector` build tags, described below.
-
 The S3Vectors implementation is fast and demonstrates good query times. It is, however, dependent on a commercial service (Amazon Web Services (AWS)) where everything (from storage to queries) is [metered](https://aws.amazon.com/s3/pricing/?nc=sn&loc=4). Depending on how your database access is configured this could lead to very large bills at the end of the month. If you have already made your peace with AWS then it can be a quick and easy way to get started with vector embeddings. It is enabled by default.
 
 There is also support for managing vector embeddings of different dimensionalities. Consult the [documentation for the `multi://` database implementation](database/README.md#multi) for details.
@@ -243,10 +245,6 @@ What follows are "known knowns", gotchas and other details that may creep when b
 
 Build tags are used to enable support for various features. The default set of tags is empty but you can override those defaults by passing in a custom `TAGS` variable when calling the Makefile targets.
 
-#### bleve
-
-The `bleve` tag adds support for [Bleve](https://blevesearch.com/) document store as an embeddings database. Note that the `vectors` tags is also necessary.
-
 #### duckdb
 
 The `duckdb` tag add supports for [DuckDB](https://www.duckdb.org) as a database source.
@@ -258,10 +256,6 @@ Note: If you need to build a binary tool with support for DuckDB for MacOS _and_
 #### duckdb_iter
 
 The `duckdb_iter` tag add supports for iterating through Parquet files using [DuckDB](https://www.duckdb.org).
-
-#### vectors
-
-The `vectors` tag is necessary to compile `libfaiss` code when building Bleve document store support. This is a compliement to the `bleve` tag.
 
 ### MacOS
 

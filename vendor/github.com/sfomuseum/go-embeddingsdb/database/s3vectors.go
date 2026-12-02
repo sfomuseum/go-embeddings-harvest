@@ -60,7 +60,7 @@ func init() {
 	}
 }
 
-// Create a new [S3VectorsDatabase] instance for managing embeddings using the Amazon Web Services S3Vectors serice derived from 'uri' which is expected to take the form of:
+// NewS3VectorsDatabase returns a new [S3VectorsDatabase] instance for managing embeddings using the Amazon Web Services S3Vectors serice derived from 'uri' which is expected to take the form of:
 //
 //	s3vectors://{BUCKET_NAME}?{QUERY_PARAMETERS}
 //
@@ -237,7 +237,9 @@ func (db *S3VectorsDatabase) Export(ctx context.Context, uri string, opts ...opt
 	return nil
 }
 
-// Add adds a [embeddingsdb.Record] instance to the underlying database implementation. Returns true or false if the addition was batched.
+// AddRecord puts 'rec' in the S3 Vectors index, along with its attributes and "x-" prefixed model, provider, subject, depiction and creation metadata.
+// If a DynamoDB client is configured the record is also added to the DynamoDB table and model/provider metadata is recorded asynchronously.
+// Records are never batched so the returned boolean is always false.
 func (db *S3VectorsDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Record, opts ...options.Option) (bool, error) {
 
 	// https://pkg.go.dev/github.com/aws/aws-sdk-go-v2/service/s3vectors#Client.PutVectors
@@ -315,12 +317,12 @@ func (db *S3VectorsDatabase) AddRecord(ctx context.Context, rec *embeddingsdb.Re
 	return false, nil
 }
 
-// The number of batched records currently waiting to be added.
+// BatchedRecordsCount always returns 0; the S3 Vectors database does not batch records.
 func (db *S3VectorsDatabase) BatchedRecordsCount(ctx context.Context, opts ...options.Option) (int, error) {
 	return 0, nil
 }
 
-// Add the pending batched records.
+// AddBatchedRecord does nothing and returns nil; the S3 Vectors database does not batch records.
 func (db *S3VectorsDatabase) AddBatchedRecord(ctx context.Context, opts ...options.Option) error {
 	return nil
 }
@@ -882,19 +884,19 @@ func (db *S3VectorsDatabase) CountRecords(ctx context.Context, opts ...options.O
 	return count_total, nil
 }
 
-// Return the Unix timestamp of the last update to the Database instance.
+// LastUpdate returns the Unix timestamp of the last update to the Database instance.
 // As of this writing this always returns 0 because the cost of constantly crawling the index
 // and the mechanics of denormalizing this data and then keeping in sync are too high.
 func (db *S3VectorsDatabase) LastUpdate(ctx context.Context, opts ...options.Option) (int64, error) {
 	return 0, nil
 }
 
-// Return the list of dimensions supported by this Database  implementation.
+// Dimensions returns the list containing the configured number of dimensions for the database.
 func (db *S3VectorsDatabase) Dimensions(ctx context.Context, opts ...options.Option) ([]int, error) {
 	return []int{db.dimensions}, nil
 }
 
-// Return the unique list of models, for zero (all) or more providers, across all the embeddings.
+// Models returns the unique list of models, optionally limited to the providers set in 'opts', derived from the DynamoDB metadata table.
 func (db *S3VectorsDatabase) Models(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	providers := options.GetAllProvidersFromOptions(ctx, opts...)
@@ -939,7 +941,7 @@ func (db *S3VectorsDatabase) Models(ctx context.Context, opts ...options.Option)
 	}
 }
 
-// Return the unique list of providers across all the embeddings.
+// Providers returns the unique list of providers, optionally limited to the models set in 'opts', derived from the DynamoDB metadata table.
 func (db *S3VectorsDatabase) Providers(ctx context.Context, opts ...options.Option) ([]string, error) {
 
 	models := options.GetAllModelsFromOptions(ctx, opts...)
@@ -984,12 +986,12 @@ func (db *S3VectorsDatabase) Providers(ctx context.Context, opts ...options.Opti
 	}
 }
 
-// Return the pagination type used by the database.
+// PaginationType returns [CursorPaginationType].
 func (db *S3VectorsDatabase) PaginationType(ctx context.Context, opts ...options.Option) (PaginationType, error) {
 	return CursorPaginationType, nil
 }
 
-// Close performs and terminating functions required by the database.
+// Close performs any terminating functions required by the database.
 func (db *S3VectorsDatabase) Close(ctx context.Context) error {
 
 	return nil
