@@ -142,6 +142,13 @@ func (h *JSONLHarvester) Iterate(ctx context.Context, opts *IterateOptions) iter
 
 				logger = logger.With("subject", rec.SubjectId)
 
+				_, exists := rec.Attributes["subject_creditline"]
+
+				if !exists {
+					logger.Debug("Record missing subject_creditline attribute; appending stub")
+					rec.Attributes["subject_creditline"] = ""
+				}
+
 				oe, err := oembeddings.FromAttributes(rec.Attributes)
 
 				if err != nil {
@@ -158,20 +165,6 @@ func (h *JSONLHarvester) Iterate(ctx context.Context, opts *IterateOptions) iter
 
 					if im_url == "" {
 						logger.Warn("No image URL")
-						return
-					}
-
-					im_u, err := url.Parse(im_url)
-
-					if err != nil {
-						logger.Error("Failed to parse image URL", "url", im_url, "error", err)
-						return
-					}
-
-					im_q := im_u.Query()
-
-					if !im_q.Has("sha") {
-						logger.Warn("Image URL missing ?sha", "url", im_url)
 						return
 					}
 
