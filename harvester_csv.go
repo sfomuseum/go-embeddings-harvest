@@ -38,7 +38,12 @@ type CSVHarvester struct {
 //
 // Example:
 //
-//	csv:///usr/local/data/collection.csv
+//	csv:///usr/local/data/collection.csv?{QUERY_PARAMETERS}
+//
+// Query parameters are optional but may include:
+//   - provider: The short code (name) of the provider for embeddings. This value is used if 'provider' is not a defined CSV column.
+//   - provider_name: The full name of the provider for embeddings. This value is used if 'provider_name' is not a defined CSV column.
+//   - provider_url: The URL of the provider for embeddings. This value is used if 'provider_url' is not a defined CSV column.
 func NewCSVHarvester(ctx context.Context, uri string) (Harvester, error) {
 
 	u, err := url.Parse(uri)
@@ -97,7 +102,7 @@ func NewCSVHarvester(ctx context.Context, uri string) (Harvester, error) {
 }
 
 // Iterate processes [embeddingsdb.Record] records sequentially by interpreting rows,
-// pulling out image records via row attributes, and yielding mapped database records
+// pulling out image records via CSV row attributes, and yielding mapped database records
 // through an asynchronous background iterator.
 func (h *CSVHarvester) Iterate(ctx context.Context, opts *IterateOptions) iter.Seq2[[]*embeddingsdb.Record, error] {
 
